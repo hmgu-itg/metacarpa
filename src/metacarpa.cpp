@@ -797,10 +797,14 @@ inline void meta_analyse(std::vector<string> working_id, std::vector<string> wor
       //info("Working mask ", working_mask);
     ublas::matrix<long double> c=correlations.getmat(working_mask);
     if(c.size1()==0){error("Not enough variants with mask", get_readable_mask(working_mask, numstudies), ". Increase number of variants used to calculate the matrix, or check for allele issues (error occurred at position ",ord.chrpos,").");}
+    // Build symmetric covariance matrix: scale upper triangle and diagonal first,
+    // then mirror into lower triangle. The old code mirrored then re-scaled,
+    // applying the SE product twice to lower-triangular entries.
     for(i=0;i<c.size1();i++){
-      for(unsigned short int j=0;j<c.size1();j++){
-        if(i>j){c(i,j)=c(j,i);}else if (i==j){c(i,j)=1;}
+      for(unsigned short int j=i;j<c.size1();j++){
+        if(i==j){c(i,j)=1;}
         c(i,j)=c(i,j)*working_betase[i]*working_betase[j];
+        if(i!=j){c(j,i)=c(i,j);}
       }
     }
       // calculate weights
